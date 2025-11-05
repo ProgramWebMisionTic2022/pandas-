@@ -1,0 +1,1162 @@
+
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- 1. Título y Estilos -->
+    <title>Módulo 3: Dominando Pandas 🐼</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* 2. Estilos Base (del template oscuro) */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0F172A; /* bg-slate-900 */
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fadeIn {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        /* 3. Estilos de Quiz y Feedback */
+        .feedback {
+            display: none;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+            font-weight: 500;
+            border: 1px solid;
+        }
+        .feedback.success {
+            display: block;
+            background-color: #052e16; /* bg-green-950 */
+            color: #a7f3d0; /* text-green-200 */
+            border-color: #10B981; /* border-emerald-500 */
+        }
+        .feedback.error {
+            display: block;
+            background-color: #450a0a; /* bg-red-950 */
+            color: #fecaca; /* text-red-200 */
+            border-color: #EF4444; /* border-red-500 */
+        }
+        .quiz-option:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .quiz-option.correct {
+            background-color: #10B981 !important;
+            color: #000 !important;
+            border-color: #10B981 !imporant;
+        }
+        .quiz-option.incorrect {
+            background-color: #EF4444 !important;
+            color: #fff !important;
+            border-color: #EF4444 !imporant;
+        }
+
+        /* 4. Estilos para Bloques de Código (fusionados) */
+        .code-block {
+            background-color: #1E293B; /* bg-slate-800 (un poco más claro que el fondo) */
+            color: #F3F4F6; /* gray-100 */
+            font-family: 'Courier New', Courier, monospace;
+            padding: 1.25rem;
+            border-radius: 0.75rem; /* rounded-xl */
+            overflow-x: auto;
+            border: 1px solid #334155; /* gray-700 */
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+        }
+        .code-block .comment { color: #6EE7B7; } /* emerald-300 */
+        .code-block .keyword { color: #F0ABFC; } /* fuchsia-300 */
+        .code-block .function { color: #7DD3FC; } /* sky-300 */
+        .code-block .string { color: #FDE047; } /* yellow-400 */
+        .code-block .number { color: #F0ABFC; } /* fuchsia-300 */
+
+        /* 5. Estilos para el Modal de Ayuda */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 40;
+            backdrop-filter: blur(4px);
+        }
+        .modal-content {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 50;
+            background-color: #1E293B; /* bg-slate-800 */
+            border: 1px solid #334155; /* border-slate-700 */
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-white p-4 sm:p-8">
+
+    <main class="max-w-4xl mx-auto bg-slate-800 rounded-2xl shadow-2xl overflow-hidden my-4">
+        
+        <!-- Barra de Progreso y XP -->
+        <div class="w-full bg-slate-700 rounded-t-2xl h-auto p-2 flex items-center">
+            <div class="flex-1 bg-slate-600 h-3 rounded-full">
+                <div id="progressBar" class="bg-cyan-500 h-3 rounded-full" style="width: 0%; transition: width 0.3s ease;"></div>
+            </div>
+            <div class="ml-4 flex items-center">
+                <i class="fas fa-star text-yellow-400 mr-2"></i>
+                <span id="xpDisplay" class="text-lg font-bold text-yellow-400">0 XP</span>
+            </div>
+        </div>
+
+        <div class="p-6 sm:p-10 relative">
+
+            <!-- Slide 0: Bienvenida -->
+            <section id="slide-0" class="slide">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-0" onclick="toggleAudio('slide-0')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled>
+                        <svg id="audio-icon-slide-0" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path id="audio-play-icon-slide-0" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" />
+                            <path id="audio-pause-icon-slide-0" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/>
+                        </svg>
+                    </button>
+                    <button id="download-btn-slide-0" onclick="downloadAudio('slide-0')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio">
+                        <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                    </button>
+                    <button onclick="showHelp('slide-0')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor">
+                        <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg>
+Check: Button for help, audio, and download added.
+                    </button>
+                </div>
+                
+                <img src="https://placehold.co/600x300/0F172A/22D3EE?text=Dominando+Pandas+%F0%9F%90%BC" alt="Banner de Pandas" class="w-full rounded-lg mb-6">
+                <h1 class="text-3xl sm:text-4xl font-bold text-cyan-400 mb-4">Módulo 3: Dominando Pandas 🐼</h1>
+                <p class="text-lg text-slate-200 mb-6">¡Hola! En este módulo aprenderás a manipular datos como un profesional usando Pandas, la navaja suiza del análisis de datos en Python. Para una experiencia personalizada, por favor, escribe tu nombre completo.</p>
+                
+                <div class="space-y-4">
+                    <label for="studentNameInput" class="text-sm font-medium text-slate-300">Tu Nombre Completo:</label>
+                    <input type="text" id="studentNameInput" class="w-full p-3 bg-slate-700 border border-slate-600 rounded-lg text-white" placeholder="Ej: Ana María Rojas">
+                    <div id="nameError" class="text-red-400 text-sm hidden">¡No olvides poner tu nombre!</div>
+                    <button onclick="startModule()" class="w-full text-lg bg-cyan-500 hover:bg-cyan-400 text-slate-900 font-bold py-3 px-6 rounded-lg transition-all shadow-lg">
+                        ¡Comenzar Módulo!
+                    </button>
+                </div>
+            </section>
+
+            <!-- Slide 1: Introducción Personalizada -->
+            <section id="slide-1" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-1" onclick="toggleAudio('slide-1')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-1" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-1" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-1" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-1" onclick="downloadAudio('slide-1')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-1')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h1 class="text-3xl sm:text-4xl font-bold text-cyan-400 mb-4">¡Qué gusto tenerte, <span id="nameDisplay-1"></span>!</h1>
+                <p class="text-lg text-slate-200 mb-6">Pandas es la biblioteca #1 en Python para análisis de datos. Nos da una estructura llamada <strong class="text-cyan-400 font-medium">DataFrame</strong>.</p>
+                <p class="text-lg text-slate-200 mb-6">Piensa en un DataFrame como una <strong class="text-white">tabla de Excel con superpoderes</strong>, con la que podemos "hablar" usando código.</p>
+                <div class="bg-slate-700 p-6 rounded-lg">
+                    <h2 class="text-2xl font-bold text-white mb-3">En este módulo aprenderás a:</h2>
+                    <ul class="list-disc list-inside space-y-2 text-slate-200 text-lg">
+                        <li>Cargar datos desde archivos (CSV, Excel).</li>
+                        <li>Limpiar y preparar datos (nulos, duplicados).</li>
+                        <li><strong class="text-cyan-300">Seleccionar y filtrar</strong> datos específicos.</li>
+                        <li><strong class="text-cyan-300">Transformar</strong> y crear nuevas columnas.</li>
+                        <li><strong class="text-cyan-300">Combinar</strong> múltiples fuentes de datos.</li>
+                        <li>Agrupar y resumir información (el poderoso `.groupby()`).</li>
+                        <li>Visualizar tus hallazgos rápidamente.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Slide 2: Cargar Datos -->
+            <section id="slide-2" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-2" onclick="toggleAudio('slide-2')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-2" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-2" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-2" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-2" onclick="downloadAudio('slide-2')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-2')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">Fase 1: Cargar Datos 📥</h2>
+                <p class="text-lg text-slate-200 mb-4">Lo primero es traer nuestros datos al DataFrame. El comando más usado es `read_csv()`, para leer archivos de texto plano (CSV).</p>
+                <div class="code-block">
+                    <pre><code><span class="comment"># 1. Importar la biblioteca (es una convención usar 'pd')</span>
+<span class="keyword">import</span> pandas <span class="keyword">as</span> pd
+
+<span class="comment"># 2. Cargar un archivo CSV en un DataFrame (df)</span>
+df = pd.<span class="function">read_csv</span>(<span class="string">'ventas.csv'</span>)
+
+<span class="comment"># 3. Ver las primeras 5 filas para verificar</span>
+print(df.<span class="function">head</span>())</code></pre>
+                </div>
+                <div class="bg-slate-700 p-4 rounded-lg">
+                    <p class="text-slate-200"><strong class="text-white">¿Y si es un Excel?</strong> ¡Fácil! Usarías `pd.read_excel('ventas.xlsx')`.</p>
+                </div>
+            </section>
+
+            <!-- Slide 3: Reto 1 -->
+            <section id="slide-3" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-3" onclick="toggleAudio('slide-3')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-3" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-3" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-3" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-3" onclick="downloadAudio('slide-3')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-3')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">¡Reto Rápido! (+25 XP)</h2>
+                <p class="text-lg text-slate-200 mb-6">Basado en lo que vimos, ¿cuál es el comando correcto para cargar un archivo `reporte.csv`?</p>
+                
+                <div class="space-y-6">
+                    <div class="bg-slate-700 p-6 rounded-lg">
+                        <p class="text-lg font-medium mb-3">1. <strong class="text-white">Pregunta:</strong> Comando para cargar `reporte.csv`</button>
+                        <div id="quiz-1-buttons" class="space-y-3">
+                            <button onclick="checkAnswer(1, 'A')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción A:</span> `df = pd.read_csv('reporte.csv')`
+                            </button>
+                            <button onclick="checkAnswer(1, 'B')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción B:</span> `df = pd.load_file('reporte.csv')`
+                            </button>
+                            <button onclick="checkAnswer(1, 'C')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción C:</span> `df = pandas.open('reporte.csv')`
+                            </button>
+                        </div>
+                        <div id="feedback-1" class="feedback"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 4: Limpieza de Datos -->
+            <section id="slide-4" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-4" onclick="toggleAudio('slide-4')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-4" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-4" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-4" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-4" onclick="downloadAudio('slide-4')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-4')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">Fase 2: Limpieza de Datos 🧹</h2>
+                <p class="text-lg text-slate-200 mb-4">El 80% del trabajo de un analista es... ¡limpiar! Los datos reales son sucios: tienen valores nulos (NaN), formatos incorrectos o duplicados.</p>
+                <div class="code-block">
+                    <pre><code><span class="comment"># 1. Ver un resumen de nulos por columna</span>
+print(df.<span class="function">isnull</span>().<span class="function">sum</span>())
+
+<span class="comment"># 2. (Opción A) Eliminar todas las filas con nulos</span>
+df_limpio = df.<span class="function">dropna</span>()
+
+<span class="comment"># 3. (Opción B) Rellenar nulos de 'Edad' con la media</span>
+media_edad = df[<span class="string">'Edad'</span>].<span class="function">mean</span>()
+df[<span class="string">'Edad'</span>] = df[<span class="string">'Edad'</span>].<span class="function">fillna</span>(media_edad)</code></pre>
+                </div>
+            </section>
+
+            <!-- Slide 5: Reto 2 -->
+            <section id="slide-5" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-5" onclick="toggleAudio('slide-5')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-5" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-5" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-5" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-5" onclick="downloadAudio('slide-5')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-5')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">¡Reto Rápido! (+25 XP)</h2>
+                <p class="text-lg text-slate-200 mb-6">¿Qué comando usarías para <strong class="text-white">eliminar todas las filas</strong> que tengan al menos un valor nulo (NaN)?</p>
+                
+                <div class="space-y-6">
+                    <div class="bg-slate-700 p-6 rounded-lg">
+                        <p class="text-lg font-medium mb-3">1. <strong class="text-white">Pregunta:</strong> Comando para eliminar filas nulas</button>
+                        <div id="quiz-2-buttons" class="space-y-3">
+                            <button onclick="checkAnswer(2, 'A')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción A:</span> `df.fill_na('delete')`
+                            </button>
+                            <button onclick="checkAnswer(2, 'B')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción B:</span> `df.dropna()`
+                            </button>
+                            <button onclick="checkAnswer(2, 'C')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción C:</span> `df.delete_nans()`
+                            </button>
+                        </div>
+                        <div id="feedback-2" class="feedback"></div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- ***** NUEVO SLIDE ***** -->
+            <!-- Slide 6: Seleccionar Columnas -->
+            <section id="slide-6" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-6" onclick="toggleAudio('slide-6')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-6" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-6" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-6" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-6" onclick="downloadAudio('slide-6')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-6')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">Práctica: Seleccionar Columnas 🎯</h2>
+                <p class="text-lg text-slate-200 mb-4">A menudo, no necesitas todas las columnas. Puedes seleccionar solo las que te interesan. ¡Cuidado con los corchetes!</p>
+                <div class="code-block">
+                    <pre><code><span class="comment"># 1. Seleccionar UNA columna (devuelve una Serie)</span>
+nombres = df[<span class="string">'Nombre'</span>]
+
+<span class="comment"># 2. Seleccionar MÚLTIPLES columnas (devuelve un DataFrame)</span>
+<span class="comment">#    ¡Nota el DOBLE corchete! [[]]</span>
+data_util = df[[<span class="string">'Nombre'</span>, <span class="string">'Edad'</span>, <span class="string">'Ciudad'</span>]]
+
+print(data_util.<span class="function">head</span>())</code></pre>
+                </div>
+            </section>
+
+            <!-- ***** NUEVO SLIDE ***** -->
+            <!-- Slide 7: Seleccionar Filas (.loc / .iloc) -->
+            <section id="slide-7" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-7" onclick="toggleAudio('slide-7')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-7" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-7" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-7" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-7" onclick="downloadAudio('slide-7')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-7')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">Práctica: Seleccionar Filas (`.loc` e `.iloc`)</h2>
+                <p class="text-lg text-slate-200 mb-4">Esta es la forma preferida de seleccionar filas. Es muy potente.</p>
+                <div class="code-block">
+                    <pre><code><span class="comment"># .loc[] es para seleccionar por 'label' (etiqueta o nombre)</span>
+<span class="comment"># Asumamos que el 'index' es el nombre 'Ana'</span>
+fila_ana = df.<span class="function">loc</span>[<span class="string">'Ana'</span>]
+
+<span class="comment"># .iloc[] es para seleccionar por 'integer' (posición numérica)</span>
+<span class="comment"># Seleccionar la PRIMERA fila (posición 0)</span>
+primera_fila = df.<span class="function">iloc</span>[<span class="number">0</span>]
+
+<span class="comment"># Combinar: Fila en posición 0, Columna en posición 1</span>
+dato_especifico = df.<span class="function">iloc</span>[<span class="number">0</span>, <span class="number">1</span>]
+
+<span class="comment"># Combinar: Fila 'Ana', Columna 'Edad'</span>
+edad_ana = df.<span class="function">loc</span>[<span class="string">'Ana'</span>, <span class="string">'Edad'</span>]</code></pre>
+                </div>
+            </section>
+
+            <!-- ***** NUEVO SLIDE ***** -->
+            <!-- Slide 8: Reto 3 (Selección) -->
+            <section id="slide-8" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-8" onclick="toggleAudio('slide-8')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-8" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-8" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-8" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-8" onclick="downloadAudio('slide-8')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-8')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">¡Reto Rápido! (+25 XP)</h2>
+                <p class="text-lg text-slate-200 mb-6">Quieres seleccionar la fila en la <strong class="text-white">posición 5</strong> (la sexta fila). ¿Qué comando usas?</p>
+                
+                <div class="space-y-6">
+                    <div class="bg-slate-700 p-6 rounded-lg">
+                        <p class="text-lg font-medium mb-3">1. <strong class="text-white">Pregunta:</strong> Seleccionar la fila en posición 5</button>
+                        <div id="quiz-3-buttons" class="space-y-3">
+                            <button onclick="checkAnswer(3, 'A')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción A:</span> `df.loc[5]`
+                            </button>
+                            <button onclick="checkAnswer(3, 'B')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción B:</span> `df.iloc[5]`
+                            </button>
+                            <button onclick="checkAnswer(3, 'C')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción C:</span> `df[5]`
+                            </button>
+                        </div>
+                        <div id="feedback-3" class="feedback"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ***** NUEVO SLIDE ***** -->
+            <!-- Slide 9: Filtrar Datos (Boolean) -->
+            <section id="slide-9" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-9" onclick="toggleAudio('slide-9')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-9" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-9" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-9" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-9" onclick="downloadAudio('slide-9')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-9')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">Práctica: Filtrar por Condición 🔍</h2>
+                <p class="text-lg text-slate-200 mb-4">Esta es una de las tareas MÁS comunes. Es como un filtro de Excel.</p>
+                <div class="code-block">
+                    <pre><code><span class="comment"># 1. Crear una 'máscara' (condición)</span>
+<span class="comment">#    Esto crea una Serie de True/False</span>
+mayores_de_30 = df[<span class="string">'Edad'</span>] > <span class="number">30</span>
+
+<span class="comment"># 2. Aplicar la máscara al DataFrame</span>
+df_mayores = df[mayores_de_30]
+
+<span class="comment"># 3. Todo en una línea (¡la más común!)</span>
+df_jovenes = df[df[<span class="string">'Edad'</span>] < <span class="number">25</span>]
+
+<span class="comment"># 4. Múltiples condiciones: ( ) & ( )</span>
+<span class="comment">#    Usa & (AND) y | (OR). ¡Los paréntesis son obligatorios!</span>
+df_filtrado = df[(df[<span class="string">'Edad'</span>] > <span class="number">30</span>) & (df[<span class="string">'Ciudad'</span>] == <span class="string">'Bogotá'</span>)]</code></pre>
+                </div>
+            </section>
+
+            <!-- ***** NUEVO SLIDE ***** -->
+            <!-- Slide 10: Reto 4 (Filtrar) -->
+            <section id="slide-10" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-10" onclick="toggleAudio('slide-10')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-10" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-10" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-10" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-10" onclick="downloadAudio('slide-10')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-10')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">¡Reto Rápido! (+25 XP)</h2>
+                <p class="text-lg text-slate-200 mb-6">Quieres filtrar personas de 'Medellín' O (OR) 'Cali'. ¿Cuál es la sintaxis correcta?</p>
+                
+                <div class="space-y-6">
+                    <div class="bg-slate-700 p-6 rounded-lg">
+                        <p class="text-lg font-medium mb-3">1. <strong class="text-white">Pregunta:</strong> Filtrar por Múltiples OR</button>
+                        <div id="quiz-4-buttons" class="space-y-3">
+                            <button onclick="checkAnswer(4, 'A')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción A:</span> `df[df['Ciudad'] == 'Medellín' OR 'Cali']`
+                            </button>
+                            <button onclick="checkAnswer(4, 'B')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción B:</span> `df[df['Ciudad'] == 'Medellín' | df['Ciudad'] == 'Cali']`
+                            </button>
+                            <button onclick="checkAnswer(4, 'C')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción C:</span> `df[(df['Ciudad'] == 'Medellín') | (df['Ciudad'] == 'Cali')]`
+                            </button>
+                        </div>
+                        <div id="feedback-4" class="feedback"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 11: Análisis (EDA) (RENOMBRADO DESDE 6) -->
+            <section id="slide-11" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-11" onclick="toggleAudio('slide-11')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-11" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-11" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-11" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-11" onclick="downloadAudio('slide-11')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-11')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">Fase 3: Exploración (EDA) 📈</h2>
+                <p class="text-lg text-slate-200 mb-4">¡Aquí es donde "hablamos" con los datos! El Análisis Exploratorio de Datos (EDA) es hacer preguntas. ¿Cuál es el promedio de venta? ¿Cuál es el producto más vendido?</p>
+                <div class="code-block">
+                    <pre><code><span class="comment"># 1. Ver estadísticas rápidas (media, min, max, etc.)</span>
+print(df.<span class="function">describe</span>())
+
+<span class="comment"># 2. Agrupar por 'Producto' y sumar las 'Ventas'</span>
+<span class="comment">#    Esto es como una ¡Tabla Dinámica!</span>
+ventas_producto = df.<span class="function">groupby</span>(<span class="string">'Producto'</span>)[<span class="string">'Ventas'</span>].<span class="function">sum</span>()
+print(ventas_producto)</code></pre>
+                </div>
+            </section>
+
+            <!-- Slide 12: Reto 5 (Agrupar) (RENOMBRADO DESDE 7) -->
+            <section id="slide-12" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-12" onclick="toggleAudio('slide-12')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-12" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-12" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-12" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-12" onclick="downloadAudio('slide-12')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-12')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">¡Reto Rápido! (+25 XP)</h2>
+                <p class="text-lg text-slate-200 mb-6">¿Qué comando usarías para <strong class="text-white">agrupar por 'Categoria'</strong> y <strong class="text-white">calcular el promedio (mean) de 'Precio'</strong>?</p>
+                
+                <div class="space-y-6">
+                    <div class="bg-slate-700 p-6 rounded-lg">
+                        <p class="text-lg font-medium mb-3">1. <strong class="text-white">Pregunta:</strong> Agrupar y promediar</button>
+                        <div id="quiz-5-buttons" class="space-y-3">
+                            <button onclick="checkAnswer(5, 'A')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción A:</span> `df.groupby('Categoria')['Precio'].mean()`
+                            </button>
+                            <button onclick="checkAnswer(5, 'B')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción B:</span> `df.mean('Precio').groupby('Categoria')`
+                            </button>
+                            <button onclick="checkAnswer(5, 'C')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción C:</span> `df.sum('Precio').by('Categoria')`
+                            </button>
+                        </div>
+                        <div id="feedback-5" class="feedback"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ***** NUEVO SLIDE ***** -->
+            <!-- Slide 13: Crear Columnas -->
+            <section id="slide-13" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-13" onclick="toggleAudio('slide-13')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-13" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-13" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-13" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-13" onclick="downloadAudio('slide-13')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-13')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">Práctica: Crear Nuevas Columnas 🔧</h2>
+                <p class="text-lg text-slate-200 mb-4">Esto se llama "Feature Engineering". Es crear nuevos datos a partir de los existentes. Es muy fácil.</p>
+                <div class="code-block">
+                    <pre><code><span class="comment"># 1. Crear 'Precio_con_IVA' (ej. 19%)</span>
+df[<span class="string">'Precio_con_IVA'</span>] = df[<span class="string">'Precio'</span>] * <span class="number">1.19</span>
+
+<span class="comment"># 2. Unir columnas de texto</span>
+df[<span class="string">'Nombre_Completo'</span>] = df[<span class="string">'Nombre'</span>] + <span class="string">' '</span> + df[<span class="string">'Apellido'</span>]
+
+<span class="comment"># 3. Asignar un valor fijo</span>
+df[<span class="string">'Pais'</span>] = <span class="string">'Colombia'</span>
+
+print(df[[<span class="string">'Nombre_Completo'</span>, <span class="string">'Precio_con_IVA'</span>]].<span class="function">head</span>())</code></pre>
+                </div>
+            </section>
+
+            <!-- ***** NUEVO SLIDE ***** -->
+            <!-- Slide 14: Aplicar Funciones (.apply) -->
+            <section id="slide-14" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-14" onclick="toggleAudio('slide-14')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-14" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-14" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-14" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-14" onclick="downloadAudio('slide-14')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-14')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">Práctica: Aplicar Funciones (`.apply`)</h2>
+                <p class="text-lg text-slate-200 mb-4">¿Qué pasa si la lógica es más compleja? Usamos `.apply()` con una función (o `lambda`).</p>
+                <div class="code-block">
+                    <pre><code><span class="comment"># 1. Definir una función</span>
+<span class="keyword">def</span> <span class="function">categorizar_edad</span>(edad):
+    <span class="keyword">if</span> edad < <span class="number">18</span>:
+        <span class="keyword">return</span> <span class="string">'Menor'</span>
+    <span class="keyword">elif</span> edad < <span class="number">60</span>:
+        <span class="keyword">return</span> <span class="string">'Adulto'</span>
+    <span class="keyword">else</span>:
+        <span class="keyword">return</span> <span class="string">'Senior'</span>
+
+<span class="comment"># 2. Aplicar la función a la columna 'Edad'</span>
+df[<span class="string">'Categoria_Edad'</span>] = df[<span class="string">'Edad'</span>].<span class="function">apply</span>(categorizar_edad)
+
+<span class="comment"># 3. Versión con 'lambda' (función anónima)</span>
+df[<span class="string">'Precio_Doble'</span>] = df[<span class="string">'Precio'</span>].<span class="function">apply</span>(<span class="keyword">lambda</span> x: x * <span class="number">2</span>)</code></pre>
+                </div>
+            </section>
+
+            <!-- ***** NUEVO SLIDE ***** -->
+            <!-- Slide 15: Reto 6 (Apply) -->
+            <section id="slide-15" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-15" onclick="toggleAudio('slide-15')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-15" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-15" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-15" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-15" onclick="downloadAudio('slide-15')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-15')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">¡Reto Rápido! (+25 XP)</h2>
+                <p class="text-lg text-slate-200 mb-6">Quieres crear una nueva columna 'Nombre_Mayuscula' convirtiendo la columna 'Nombre' a mayúsculas. ¿Cuál es la forma MÁS corta de hacerlo?</p>
+                
+                <div class="space-y-6">
+                    <div class="bg-slate-700 p-6 rounded-lg">
+                        <p class="text-lg font-medium mb-3">1. <strong class="text-white">Pregunta:</strong> Convertir a mayúsculas</button>
+                        <div id="quiz-6-buttons" class="space-y-3">
+                            <button onclick="checkAnswer(6, 'A')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción A:</span> `df['Nombre_Mayuscula'] = df['Nombre'].apply(lambda x: x.upper())`
+                            </button>
+                            <button onclick="checkAnswer(6, 'B')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción B:</span> `df['Nombre_Mayuscula'] = df['Nombre'].upper()`
+                            </button>
+                            <button onclick="checkAnswer(6, 'C')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción C:</span> `df.upper('Nombre')`
+                            </button>
+                        </div>
+                        <div id="feedback-6" class="feedback"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ***** NUEVO SLIDE ***** -->
+            <!-- Slide 16: Merging (Join) -->
+            <section id="slide-16" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-16" onclick="toggleAudio('slide-16')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-16" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-16" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-16" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-16" onclick="downloadAudio('slide-16')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-16')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">Práctica: Combinar Datos (`.merge`) 🤝</h2>
+                <p class="text-lg text-slate-200 mb-4">Esto es como el `VLOOKUP` de Excel o el `JOIN` de SQL. Te permite cruzar datos de dos tablas.</p>
+                <div class="code-block">
+                    <pre><code><span class="comment"># 1. Creamos dos tablas de ejemplo</span>
+df_clientes = pd.<span class="function">DataFrame</span>({
+    <span class="string">'cliente_id'</span>: [<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>],
+    <span class="string">'nombre'</span>: [<span class="string">'Ana'</span>, <span class="string">'Luis'</span>, <span class="string">'Juan'</span>]
+})
+df_pedidos = pd.<span class="function">DataFrame</span>({
+    <span class="string">'cliente_id'</span>: [<span class="number">1</span>, <span class="number">1</span>, <span class="number">3</span>, <span class="number">4</span>],
+    <span class="string">'producto'</span>: [<span class="string">'Pan'</span>, <span class="string">'Leche'</span>, <span class="string">'Huevos'</span>, <span class="string">'Café'</span>]
+})
+
+<span class="comment"># 2. Cruzar las tablas usando 'cliente_id'</span>
+<span class="comment">#    (how='inner' solo trae los que coinciden en ambas)</span>
+df_cruzado = pd.<span class="function">merge</span>(df_clientes, df_pedidos, on=<span class="string">'cliente_id'</span>, how=<span class="string">'inner'</span>)
+print(df_cruzado)
+<span class="comment"># Resultado: Ana (Pan), Ana (Leche), Juan (Huevos)</span></code></pre>
+                </div>
+            </section>
+
+            <!-- ***** NUEVO SLIDE ***** -->
+            <!-- Slide 17: Reto 7 (Merge) -->
+            <section id="slide-17" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-17" onclick="toggleAudio('slide-17')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-17" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-17" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-17" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-17" onclick="downloadAudio('slide-17')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-17')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">¡Reto Rápido! (+25 XP)</h2>
+                <p class="text-lg text-slate-200 mb-6">En el ejemplo anterior, si quisieras incluir a <strong class="text-white">TODOS los clientes</strong> (Ana, Luis, Juan) incluso si no tienen pedidos, ¿qué `how` usarías?</p>
+                
+                <div class="space-y-6">
+                    <div class="bg-slate-700 p-6 rounded-lg">
+                        <p class="text-lg font-medium mb-3">1. <strong class="text-white">Pregunta:</strong> Incluir todos los clientes</button>
+                        <div id="quiz-7-buttons" class="space-y-3">
+                            <button onclick="checkAnswer(7, 'A')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción A:</span> `how='inner'` (Trae solo coincidencias)
+                            </button>
+                            <button onclick="checkAnswer(7, 'B')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción B:</span> `how='right'` (Trae todo de la tabla B, `df_pedidos`)
+                            </button>
+                            <button onclick="checkAnswer(7, 'C')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción C:</span> `how='left'` (Trae todo de la tabla A, `df_clientes`)
+                            </button>
+                        </div>
+                        <div id="feedback-7" class="feedback"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 18: Visualización (RENOMBRADO DESDE 8) -->
+            <section id="slide-18" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-18" onclick="toggleAudio('slide-18')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-18" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-18" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-18" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-18" onclick="downloadAudio('slide-18')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-18')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">Fase 4: Visualización 📊</h2>
+                <p class="text-lg text-slate-200 mb-4">"Una imagen vale más que mil filas". Pandas se integra con Matplotlib para gráficos rápidos. El comando `.plot()` es tu mejor amigo.</p>
+                <div class="code-block">
+                    <pre><code><span class="comment"># 1. Importar la biblioteca de gráficos</span>
+<span class="keyword">import</span> matplotlib.pyplot <span class="keyword">as</span> plt
+
+<span class="comment"># 2. Calcular las ventas (como antes)</span>
+ventas_producto = df.<span class="function">groupby</span>(<span class="string">'Producto'</span>)[<span class="string">'Ventas'</span>].<span class="function">sum</span>()
+
+<span class="comment"># 3. ¡Graficar! (kind='bar' es gráfico de barras)</span>
+ventas_producto.<span class="function">plot</span>(kind=<span class="string">'bar'</span>, color=<span class="string">'#22D3EE'</span>)
+
+<span class="comment"># 4. Añadir títulos y mostrar</span>
+plt.<span class="function">title</span>(<span class="string">'Ventas Totales por Producto'</span>)
+plt.<span class="function">ylabel</span>(<span class="string">'Ventas (USD)'</span>)
+plt.<span class="function">show</span>()</code></pre>
+                </div>
+            </section>
+            
+            <!-- Slide 19: Reto 8 (Plot) (RENOMBRADO DESDE 9) -->
+            <section id="slide-19" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-19" onclick="toggleAudio('slide-19')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-19" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-19" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-19" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-19" onclick="downloadAudio('slide-19')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-19')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">¡Reto Rápido! (+25 XP)</h2>
+                <p class="text-lg text-slate-200 mb-6">Si quisieras un <strong class="text-white">gráfico de líneas</strong> en lugar de barras, ¿cómo cambiarías el código?</p>
+                
+                <div class="space-y-6">
+                    <div class="bg-slate-700 p-6 rounded-lg">
+                        <p class="text-lg font-medium mb-3">1. <strong class="text-white">Pregunta:</strong> Comando para gráfico de líneas</button>
+                        <div id="quiz-8-buttons" class="space-y-3">
+                            <button onclick="checkAnswer(8, 'A')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción A:</span> `plt.show(kind='line')`
+                            </button>
+                            <button onclick="checkAnswer(8, 'B')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción B:</span> `.plot(type='line')`
+                            </button>
+                            <button onclick="checkAnswer(8, 'C')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción C:</span> `.plot(kind='line')`
+                            </button>
+                        </div>
+                        <div id="feedback-8" class="feedback"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ***** NUEVO SLIDE ***** -->
+            <!-- Slide 20: Guardar Datos -->
+            <section id="slide-20" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-20" onclick="toggleAudio('slide-20')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-20" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-20" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-20" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-20" onclick="downloadAudio('slide-20')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-20')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">Fase 5: Guardar tu Trabajo 💾</h2>
+                <p class="text-lg text-slate-200 mb-4">¡No pierdas tu progreso! Después de limpiar y analizar, querrás guardar tu nuevo DataFrame.</p>
+                <div class="code-block">
+                    <pre><code><span class="comment"># 1. Guardar como un NUEVO archivo CSV</span>
+<span class="comment">#    index=False evita que se guarde el índice de Pandas</span>
+df_final.<span class="function">to_csv</span>(<span class="string">'datos_limpios.csv'</span>, index=<span class="keyword">False</span>)
+
+<span class="comment"># 2. Guardar como un archivo Excel</span>
+df_final.<span class="function">to_excel</span>(<span class="string">'reporte_final.xlsx'</span>, index=<span class="keyword">False</span>)</code></pre>
+                </div>
+            </section>
+
+            <!-- ***** NUEVO SLIDE ***** -->
+            <!-- Slide 21: Reto 9 (Guardar) -->
+            <section id="slide-21" class="slide hidden animate-fadeIn">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-21" onclick="toggleAudio('slide-21')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-21" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-21" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-21" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-21" onclick="downloadAudio('slide-21')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-21')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-3xl font-bold text-cyan-400 mb-4">¡Reto Final! (+50 XP)</h2>
+                <p class="text-lg text-slate-200 mb-6">Al guardar un CSV, ¿por qué es casi <strong class="text-white">SIEMPRE</strong> recomendable usar `index=False`?</p>
+                
+                <div class="space-y-6">
+                    <div class="bg-slate-700 p-6 rounded-lg">
+                        <p class="text-lg font-medium mb-3">1. <strong class="text-white">Pregunta:</strong> ¿Por qué `index=False`?</button>
+                        <div id="quiz-9-buttons" class="space-y-3">
+                            <button onclick="checkAnswer(9, 'A')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción A:</span> Porque hace que el archivo pese menos.
+                            </button>
+                            <button onclick="checkAnswer(9, 'B')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción B:</span> Para evitar guardar una columna extra innecesaria (0, 1, 2, 3...) que Pandas añade.
+                            </button>
+                            <button onclick="checkAnswer(9, 'C')" class="quiz-option w-full text-left p-4 bg-slate-800 rounded-lg hover:bg-slate-600 transition-all">
+                                <span class="font-bold text-cyan-400">Opción C:</span> Porque `index=True` da un error.
+                            </button>
+                        </div>
+                        <div id="feedback-9" class="feedback"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 22: Diploma (RENOMBRADO DESDE 10) -->
+            <section id="slide-22" class="slide hidden animate-fadeIn text-center">
+                <div class="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center space-x-2 z-10">
+                    <button id="audio-btn-slide-22" onclick="toggleAudio('slide-22')" class="w-10 h-10 bg-slate-600 text-white rounded-full flex items-center justify-center shadow-lg transition-all opacity-50" aria-label="Reproducir audio" disabled><svg id="audio-icon-slide-22" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path id="audio-play-icon-slide-22" stroke-linecap="round" stroke-linejoin="round" d="M19.114 11.633a1 1 0 00-1.633-.866l-5.74 3.498-5.74-3.498a1 1 0 00-1.633.866v2.734a1 1 0 001.633.866l5.74-3.498 5.74 3.498a1 1 0 001.633-.866v-2.734z" /><path id="audio-pause-icon-slide-22" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-6-13.5v13.5" class="hidden"/></svg></button>
+                    <button id="download-btn-slide-22" onclick="downloadAudio('slide-22')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10 hidden" aria-label="Descargar audio"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></button>
+                    <button onclick="showHelp('slide-22')" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg transition-all z-10" aria-label="Mostrar guion del instructor"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg></button>
+                </div>
+
+                <h2 class="text-4xl font-black text-green-400">¡FELICITACIONES, <span id="nameDisplay-3"></span>!</h2>
+                <p class="text-2xl font-semibold text-slate-200 mt-2">Has completado el Módulo de Pandas</p>
+                <p class="text-lg text-slate-300 mt-4">¡Ya sabes cargar, limpiar, filtrar, transformar, combinar y analizar datos!</p>
+
+                <!-- Contenedor del Diploma (Estilo Oscuro) -->
+                <div id="diploma-container" class="mt-8">
+                    <div id="diploma-card" class="w-full max-w-2xl mx-auto border-8 border-cyan-500 bg-slate-700 p-8 rounded-lg shadow-lg" style="background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);">
+                        <div class="text-center">
+                            <span class="text-sm font-semibold text-cyan-300">Bootcamp Data Science</span>
+                            <h3 class="text-4xl font-black text-white mt-4">Certificado de Finalización</h3>
+                            <p class="text-lg text-slate-300 mt-6">Se otorga este certificado a:</p>
+                            <p id="diplomaName" class="text-3xl font-bold text-cyan-400 my-4 border-b-2 border-cyan-700 pb-2">
+                                [Nombre del Estudiante]
+                            </p>
+                            <p class="text-lg text-slate-200">Por completar exitosamente el módulo:</p>
+                            <p class="text-2xl font-semibold text-white mt-2">Dominando Pandas 🐼</p>
+                            <div class="mt-8 flex justify-between items-center">
+                                <div>
+                                    <p class="text-sm text-slate-400">Fecha de Finalización</p>
+                                    <p id="diplomaDate" class="font-bold text-slate-200">[1 Enero, 2025]</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-slate-400">Puntaje Obtenido</p>
+                                    <p id="diplomaXP" class="font-bold text-slate-200">[300 XP]</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="printDiploma()" class="no-print w-full max-w-2xl mx-auto mt-8 bg-green-600 text-white font-bold text-lg py-4 px-6 rounded-lg shadow-lg hover:bg-green-700 focus:outline-none focus:ring-4 focus:ring-green-300 transition duration-300 transform hover:scale-105">
+                    <i class="fas fa-print mr-2"></i> Descargar mi Certificado
+                </button>
+            </section>
+
+
+        </div> <!-- Fin de .p-6 -->
+
+        <!-- Navegación (Footer) -->
+        <footer class="p-6 bg-slate-800 border-t border-slate-700 rounded-b-2xl flex justify-between items-center">
+            <button id="prevBtn" onclick="prevSlide()" class="bg-slate-600 hover:bg-slate-500 text-white font-bold py-2 px-5 rounded-lg transition-all disabled:opacity-50" disabled>
+                <i class="fas fa-arrow-left mr-2"></i> Anterior
+            </button>
+            <span id="slideCounter" class="text-sm font-medium text-slate-400">Slide 0 de 22</span>
+            <button id="nextBtn" onclick="nextSlide()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-900 font-bold py-2 px-5 rounded-lg transition-all disabled:opacity-50" disabled>
+                Siguiente <i class="fas fa-arrow-right ml-2"></i>
+            </button>
+        </footer>
+
+    </main>
+
+    <!-- Modal de Ayuda (Oculto por defecto) -->
+    <div id="helpModal" class="modal-backdrop hidden" onclick="closeModal()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-2xl font-bold text-cyan-400">Guion del Instructor</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white">&times;</button>
+            </div>
+            <div id="helpContent" class="text-slate-200 space-y-3">
+                <p>Aquí va el guion del instructor para esta diapositiva...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. JavaScript (Lógica fusionada) -->
+    <script>
+        // ----- ESTADO GLOBAL -----
+        let currentSlide = 0;
+        const totalSlides = 22; // Aumentado a 22 (0-22)
+        let studentName = "Analista";
+        let xpTotal = 0;
+
+        // Actualizado para 9 quizzes
+        const quizAnswers = {
+            1: 'A', // Cargar
+            2: 'B', // Limpiar
+            3: 'B', // .iloc
+            4: 'C', // filtrar
+            5: 'A', // groupby
+            6: 'A', // .apply
+            7: 'C', // merge left
+            8: 'C', // plot kind='line'
+            9: 'B'  // index=False
+        };
+        const quizCompleted = { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false, 8: false, 9: false };
+        const quizPoints = { 1: 25, 2: 25, 3: 25, 4: 25, 5: 25, 6: 25, 7: 25, 8: 25, 9: 50 }; // 9 quizzes
+
+        // ----- PLACEHOLDERS DE AUDIO Y AYUDA (EXPANDIDO) -----
+        const slideAudioData = {
+            'slide-0': 'placeholder_url_0.mp3', 'slide-1': 'placeholder_url_1.mp3',
+            'slide-2': 'placeholder_url_2.mp3', 'slide-3': 'placeholder_url_3.mp3',
+            'slide-4': 'placeholder_url_4.mp3', 'slide-5': 'placeholder_url_5.mp3',
+            'slide-6': 'placeholder_url_6.mp3', 'slide-7': 'placeholder_url_7.mp3',
+            'slide-8': 'placeholder_url_8.mp3', 'slide-9': 'placeholder_url_9.mp3',
+            'slide-10': 'placeholder_url_10.mp3', 'slide-11': 'placeholder_url_11.mp3',
+            'slide-12': 'placeholder_url_12.mp3', 'slide-13': 'placeholder_url_13.mp3',
+            'slide-14': 'placeholder_url_14.mp3', 'slide-15': 'placeholder_url_15.mp3',
+            'slide-16': 'placeholder_url_16.mp3', 'slide-17': 'placeholder_url_17.mp3',
+            'slide-18': 'placeholder_url_18.mp3', 'slide-19': 'placeholder_url_19.mp3',
+            'slide-20': 'placeholder_url_20.mp3', 'slide-21': 'placeholder_url_21.mp3',
+            'slide-22': 'placeholder_url_22.mp3'
+        };
+        
+        const helpModals = {
+            'slide-0': '¡Bienvenido al módulo de Pandas! Pídele al estudiante su nombre para personalizar la experiencia. Explica que este módulo es clave para el análisis de datos.',
+            'slide-1': 'Explica qué es Pandas y la analogía del "Excel con superpoderes". Revisa la lista de objetivos del módulo.',
+            'slide-2': 'Enfócate en `read_csv`. Menciona que `read_excel` también existe. `head()` es vital para verificar que los datos cargaron bien.',
+            'slide-3': 'Quiz 1: Refuerza `read_csv`.',
+            'slide-4': 'Habla sobre la regla del 80/20 (80% limpieza). Explica `dropna()` (eliminar) vs `fillna()` (rellenar).',
+            'slide-5': 'Quiz 2: Refuerza `dropna()`.',
+            'slide-6': 'NUEVO: Explica cómo seleccionar columnas. Haz énfasis en el corchete simple `df[]` vs el doble corchete `df[[]]`.',
+            'slide-7': 'NUEVO: Este es un concepto clave. `.loc` es por etiqueta (label), `.iloc` es por posición (integer).',
+            'slide-8': 'Quiz 3: Refuerza la diferencia entre `.loc` e `.iloc`. `.iloc[5]` es la posición 5 (sexta fila).',
+            'slide-9': 'NUEVO: Filtrado Booleano. Explica el concepto de "máscara". Haz énfasis en los paréntesis `( )` y los operadores `&` y `|` para condiciones múltiples.',
+            'slide-10': 'Quiz 4: Refuerza la sintaxis de múltiples condiciones. Los paréntesis son obligatorios.',
+            'slide-11': '(Antes 6) `describe()` para resumen numérico, `groupby()` como tabla dinámica.',
+            'slide-12': '(Antes 7) Quiz 5: Refuerza `groupby`. La sintaxis es clave.',
+            'slide-13': 'NUEVO: Feature Engineering. Muestra lo fácil que es crear columnas nuevas con operaciones aritméticas o de texto.',
+            'slide-14': 'NUEVO: Muestra `.apply()` para lógica compleja. Explica `lambda` como una función rápida de una línea.',
+            'slide-15': 'Quiz 6: Refuerza `.apply`. `.upper()` no funciona en una Serie entera, debe ser con `.apply(lambda x: x.upper())` o `.str.upper()`.',
+            'slide-16': 'NUEVO: `pd.merge()`. Explica la analogía con SQL JOIN. Muestra un `inner` join.',
+            'slide-17': 'Quiz 7: Refuerza `merge`. `how="left"` mantendría todos los clientes (la tabla de la "izquierda").',
+            'slide-18': '(Antes 8) Conexión de Pandas a Matplotlib con `.plot()`.',
+            'slide-19': '(Antes 9) Quiz 8: Refuerza el parámetro `kind=` para cambiar el tipo de gráfico.',
+            'slide-20': 'NUEVO: Guardar datos. Explica `.to_csv()` y `.to_excel()`.',
+            'slide-21': 'Quiz 9: Refuerza `index=False`. Es crucial para evitar una columna basura al re-cargar el CSV.',
+            'slide-22': '(Antes 10) ¡Felicita al estudiante! Revisa el puntaje de XP total y anímalo a descargar su certificado.'
+        };
+
+        // ----- LÓGICA DE AUDIO (Simulada) -----
+        let audioContext;
+        let audioBuffers = {};
+        let currentAudioSource = null;
+        let currentPlayingSlide = null;
+
+        function loadAllAudio() {
+            Object.keys(slideAudioData).forEach(slideId => {
+                const audioBtn = document.getElementById(`audio-btn-${slideId}`);
+                const downloadBtn = document.getElementById(`download-btn-${slideId}`);
+                
+                setTimeout(() => {
+                    audioBuffers[slideId] = { 'url': slideAudioData[slideId] }; 
+                    if (audioBtn) {
+                        audioBtn.disabled = false;
+                        audioBtn.classList.remove('opacity-50');
+                        audioBtn.classList.add('hover:bg-cyan-500');
+                    }
+                    if (downloadBtn) {
+                        downloadBtn.classList.remove('hidden');
+                    }
+                }, 1000); 
+            });
+        }
+
+        function toggleAudio(slideId) {
+            if (currentPlayingSlide === slideId) {
+                if (currentAudioSource) {
+                    currentAudioSource = null;
+                }
+                currentPlayingSlide = null;
+                setPlayIcon(slideId);
+                console.log(`Audio de ${slideId} pausado.`);
+            } else {
+                if (currentAudioSource) {
+                    setPlayIcon(currentPlayingSlide);
+                }
+                currentPlayingSlide = slideId;
+                console.log(`Reproduciendo audio simulado de: ${audioBuffers[slideId].url}`);
+                setPauseIcon(slideId);
+                
+                setTimeout(() => {
+                    if (currentPlayingSlide === slideId) {
+                        setPlayIcon(slideId);
+                        currentPlayingSlide = null;
+                        currentAudioSource = null;
+                    }
+                }, 5000); // Simula 5 segundos de audio
+            }
+        }
+
+        function setPlayIcon(slideId) {
+            const playIcon = document.getElementById(`audio-play-icon-${slideId}`);
+            const pauseIcon = document.getElementById(`audio-pause-icon-${slideId}`);
+            const audioBtn = document.getElementById(`audio-btn-${slideId}`);
+            if (playIcon) playIcon.classList.remove('hidden');
+            if (pauseIcon) pauseIcon.classList.add('hidden');
+            if (audioBtn) {
+                audioBtn.classList.remove('bg-cyan-500');
+                audioBtn.classList.add('bg-slate-600');
+            }
+        }
+
+        function setPauseIcon(slideId) {
+            const playIcon = document.getElementById(`audio-play-icon-${slideId}`);
+            const pauseIcon = document.getElementById(`audio-pause-icon-${slideId}`);
+            const audioBtn = document.getElementById(`audio-btn-${slideId}`);
+            if (playIcon) playIcon.classList.add('hidden');
+            if (pauseIcon) pauseIcon.classList.remove('hidden');
+            if (audioBtn) {
+                audioBtn.classList.add('bg-cyan-500');
+                audioBtn.classList.remove('bg-slate-600');
+            }
+        }
+
+        function downloadAudio(slideId) {
+            const url = audioBuffers[slideId].url;
+            console.log(`Iniciando descarga de: ${url}`);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${slideId}-audio.mp3`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        // ----- LÓGICA DE AYUDA (MODAL) -----
+        const helpModal = document.getElementById('helpModal');
+        const helpContent = document.getElementById('helpContent');
+        
+        function showHelp(slideId) {
+            const content = helpModals[slideId];
+            helpContent.innerHTML = content.split('\n').map(p => `<p>${p}</p>`).join('');
+            helpModal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            helpModal.classList.add('hidden');
+        }
+
+        // ----- LÓGICA DE NAVEGACIÓN Y QUIZ -----
+        const progressBar = document.getElementById('progressBar');
+        const slideCounter = document.getElementById('slideCounter');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const xpDisplay = document.getElementById('xpDisplay');
+        const nameError = document.getElementById('nameError');
+        const studentNameInput = document.getElementById('studentNameInput');
+
+        // Referencias a los displays de nombre
+        const nameDisplays = [
+            document.getElementById('nameDisplay-1'),
+            document.getElementById('nameDisplay-3') // Para el diploma
+        ];
+        const diplomaName = document.getElementById('diplomaName');
+        const diplomaDate = document.getElementById('diplomaDate');
+        const diplomaXP = document.getElementById('diplomaXP');
+
+
+        function startModule() {
+            if (studentNameInput.value.trim() === "") {
+                nameError.classList.remove('hidden');
+                return;
+            }
+            nameError.classList.add('hidden');
+            studentName = studentNameInput.value.trim();
+            
+            // Personalizar nombre
+            nameDisplays.forEach(el => {
+                if(el) el.textContent = studentName;
+            });
+
+            // Inicializar audio
+            try {
+                window.AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!audioContext) {
+                    audioContext = new AudioContext();
+                }
+                loadAllAudio();
+            } catch(e) {
+                console.warn('Web Audio API no es soportada en este navegador.', e);
+            }
+            
+            // Avanzar al primer slide
+            currentSlide = 1;
+            showSlide(currentSlide);
+        }
+
+        function showSlide(slideNum) {
+            // Ocultar todas las slides
+            document.querySelectorAll('.slide').forEach(slide => {
+                slide.classList.add('hidden');
+            });
+            
+            // Mostrar la slide actual
+            const slideElement = document.getElementById(`slide-${slideNum}`);
+            if (slideElement) {
+                slideElement.classList.remove('hidden');
+                slideElement.classList.add('animate-fadeIn');
+            }
+            
+            // Detener audio si se cambia de slide
+            if (currentAudioSource && currentPlayingSlide !== `slide-${slideNum}`) {
+                setPlayIcon(currentPlayingSlide);
+                currentAudioSource = null;
+                currentPlayingSlide = null;
+            }
+            
+            // Generar diploma si es la última slide
+            if (slideNum === totalSlides) {
+                generateDiploma();
+            }
+
+            updateNavigation();
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides) {
+                currentSlide++;
+                showSlide(currentSlide);
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                showSlide(currentSlide);
+            }
+        }
+
+        function updateNavigation() {
+            // Actualizar barra de progreso y contador
+            const progressPercent = (currentSlide / totalSlides) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+            slideCounter.textContent = `Slide ${currentSlide} de ${totalSlides}`; // Actualizado
+            
+            // Habilitar/deshabilitar botones
+            prevBtn.disabled = (currentSlide === 0);
+            nextBtn.disabled = (currentSlide === totalSlides);
+
+            // Habilitar 'Siguiente' en slide 0 solo después de empezar
+            if (currentSlide === 0) {
+                nextBtn.disabled = true;
+            }
+        }
+
+        function checkAnswer(quizNum, selectedAnswer) {
+            if (quizCompleted[quizNum]) return; // No responder dos veces
+
+            const correctAnswer = quizAnswers[quizNum];
+            const feedbackEl = document.getElementById(`feedback-${quizNum}`);
+            const buttonsContainer = document.getElementById(`quiz-${quizNum}-buttons`);
+            
+            // Deshabilitar todos los botones de este quiz
+            buttonsContainer.querySelectorAll('.quiz-option').forEach(btn => {
+                btn.disabled = true;
+            });
+
+            const selectedButton = buttonsContainer.querySelector(`button[onclick="checkAnswer(${quizNum}, '${selectedAnswer}')"]`);
+
+            if (selectedAnswer === correctAnswer) {
+                // Correcto
+                selectedButton.classList.add('correct');
+                feedbackEl.innerHTML = `¡Correcto! ${getFeedbackMessage(quizNum)} (+${quizPoints[quizNum]} XP)`;
+                feedbackEl.className = 'feedback success';
+                updateXP(quizPoints[quizNum]);
+            } else {
+                // Incorrecto
+                selectedButton.classList.add('incorrect');
+                // Resaltar la correcta
+                const correctButton = buttonsContainer.querySelector(`button[onclick="checkAnswer(${quizNum}, '${correctAnswer}')"]`);
+                if (correctButton) {
+                    correctButton.classList.add('correct');
+                }
+                feedbackEl.innerHTML = `¡Casi! La respuesta correcta era la ${correctAnswer}. ${getFeedbackMessage(quizNum)}`;
+                feedbackEl.className = 'feedback error';
+            }
+            
+            quizCompleted[quizNum] = true;
+        }
+
+        function updateXP(points) {
+            xpTotal += points;
+            xpDisplay.textContent = `${xpTotal} XP`;
+            
+            // Animación de XP
+            xpDisplay.classList.add('transform', 'scale-125');
+            setTimeout(() => {
+                xpDisplay.classList.remove('transform', 'scale-125');
+            }, 300);
+        }
+        
+        function getFeedbackMessage(quizNum) {
+            const messages = {
+                1: "`read_csv()` es el comando fundamental.",
+                2: "`.dropna()` elimina filas con valores nulos (NA).",
+                3: "`.iloc` selecciona por posición entera (integer).",
+                4: "¡Los paréntesis son obligatorios para `&` y `|`!",
+                5: "La sintaxis es `agrupar[columna_a_calcular].funcion()`.",
+                6: "`.apply()` aplica la función `lambda` a cada fila.",
+                7: "`how='left'` mantiene todo de la tabla izquierda (clientes).",
+                8: "¡Exacto! `kind='line'` dibuja un gráfico de líneas.",
+                9: "Evita una columna extra de índice (0,1,2...) al guardar."
+            };
+            return messages[quizNum] || "";
+        }
+
+        function generateDiploma() {
+            diplomaName.textContent = studentName;
+            diplomaXP.textContent = `${xpTotal} XP Obtenidos`;
+            
+            const today = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            diplomaDate.textContent = today.toLocaleDateString('es-ES', options);
+        }
+
+        function printDiploma() {
+            window.print();
+        }
+
+        // Mostrar slide 0 al cargar
+        showSlide(0);
+
+    </script>
+</body>
+</html>
